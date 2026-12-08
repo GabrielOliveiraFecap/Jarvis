@@ -1,4 +1,5 @@
 import { getDatabase } from '../database'
+import { basename } from 'node:path'
 
 //pega o resultado de uma consulta no banco, de applications e transforma num objeto com todas as caracteristicas
 //necessárias
@@ -115,4 +116,24 @@ export async function updateApplicationPath(id, executablePath) {
     .run(executablePath, id)
 
   if (result.changes === 0) throw new Error('Aplicação desconhecida')
+}
+
+export async function addApplication(name, executablePath, args = [], alwaysLaunch, riotProduct) {
+  const db = getDatabase()
+
+  const id = basename(executablePath.toLowerCase(), '.exe')
+  const processName = basename(executablePath)
+
+  args = JSON.stringify(args)
+
+  alwaysLaunch = alwaysLaunch === true ? 1 : 0
+
+  riotProduct = riotProduct ? JSON.stringify(riotProduct) : null
+
+  db.prepare(
+    `INSERT INTO applications(id, name, process_name, executable_path, args, always_launch, riot_product) 
+    VALUES(?, ?, ?, ?, ?, ?, ?)`
+  ).run(id, name, processName, executablePath, args, alwaysLaunch, riotProduct)
+
+  return id
 }
