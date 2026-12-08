@@ -1,16 +1,18 @@
-import { app, ipcMain } from 'electron'
+import { app, ipcMain, BrowserWindow, dialog } from 'electron'
 import {
   getApplication,
   listApplications,
   listModes,
   getLastModeActivation,
   getSetting,
-  setSetting
+  setSetting,
+  updateApplicationPath
 } from './config/configStore'
 import { launchApplication } from './launcher'
 import { listRunningProcesses, isApplicationRunning } from './processList'
 import { activateMode } from './modeManager'
 import { applyStartWithWindows } from './autoStart'
+import { extname } from 'node:path'
 
 //cadastro da "rota"
 //tipo app.get('/version', () => ...)
@@ -91,5 +93,26 @@ export function registerIpcHandlers() {
     if (key === 'startWithWindows') {
       applyStartWithWindows(value === 'true')
     }
+  })
+
+  ipcMain.handle('applications:chooseExecutable', async (event, id) => {
+    const application = await getApplication(id)
+    if (!application) throw new Error('Aplicação desconhecida')
+
+    const window = BrowserWindow.fromWebContents(event.sender)
+    const result = await dialog.showOpenDialog(window, {
+      properties: ['openFile'],
+      filters: [{ name: 'Executáveis', extensions: ['exe'] }]
+    })
+    if (result.canceled) return false
+    const filePath = result.filePaths[0]
+    const extension = extname(filePath)
+
+    if (process.platform === 'win32' && extension.toLowerCase() !== '.exe') {
+      throw new Error('Aplicação não é um executável')
+    }
+
+    await updateApplicationPath(id, filePath)
+    return true
   })
 }

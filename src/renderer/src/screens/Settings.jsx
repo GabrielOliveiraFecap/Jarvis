@@ -11,6 +11,8 @@ export default function Settings() {
   const [saveMessage, setSaveMessage] = useState('')
   const [startWithWindows, setStartWithWindows] = useState(true)
   const [toggleError, setToggleError] = useState('')
+  const [chooseError, setChooseError] = useState('')
+  const [chooseMessage, setChooseMessage] = useState('')
 
   useEffect(() => {
     async function loadModes() {
@@ -82,6 +84,20 @@ export default function Settings() {
     }
   }
 
+  async function handleChoose(id) {
+    setChooseError('')
+    setChooseMessage('')
+    try {
+      const changed = await window.api.chooseExecutable(id)
+      if (changed) {
+        setChooseMessage('Caminho atualizado com sucesso')
+      }
+    } catch (error) {
+      setChooseError('Não foi possível alterar o caminho')
+      console.error(error)
+    }
+  }
+
   return (
     <>
       <section className="flex flex-col gap-4">
@@ -148,10 +164,13 @@ export default function Settings() {
                 key={application.id}
                 name={application.name}
                 running={application.running}
+                onChoose={() => handleChoose(application.id)}
               />
             ))}
           </ul>
         )}
+        {chooseError && <p className="text-fail">{chooseError}</p>}
+        {chooseMessage && <p className="text-ok">{chooseMessage}</p>}
       </section>
     </>
   )

@@ -1,5 +1,7 @@
 import { getDatabase } from '../database'
 
+//pega o resultado de uma consulta no banco, de applications e transforma num objeto com todas as caracteristicas
+//necessárias
 function rowToApplication(row) {
   return {
     id: row.id,
@@ -12,12 +14,17 @@ function rowToApplication(row) {
   }
 }
 
+//conecta com o banco, armazena o resultado do select das aplicaoes e
+//lista todas as aplicacoes, o .all puxa todas as linhas/registros e retorna elas como objetos, parte do map
 export async function listApplications() {
   const db = getDatabase()
   const rows = db.prepare('SELECT * FROM applications').all()
   return rows.map(rowToApplication)
 }
 
+//pega a conexao com o banco, e puxa todas as informacoes das aplicacoes com base no id passado "vscode"
+//o rowToApplication transforma num objeto com todas as informacoes que foram retornadas, padronizando
+//de executable_path no banco pra executablePath no codigo
 export async function getApplication(id) {
   const db = getDatabase()
   const row = db.prepare('SELECT * FROM applications WHERE id = ?').get(id)
@@ -27,6 +34,9 @@ export async function getApplication(id) {
   return rowToApplication(row)
 }
 
+// o select pega os ids das aplicaoces da tabela intermediaria de modos e aplicacoes, buscando de um modo
+// especificado, e ordenando pela ordem que as aplicacoes tem q ser abertas (riot client e lol exemplo)
+// e entao retorna como objeto o id do modo? o nome, e os ids das aplicacoes q ele contem
 function rowToMode(row) {
   const db = getDatabase()
   const links = db
@@ -46,6 +56,8 @@ export async function listModes() {
   return rows.map(rowToMode)
 }
 
+// conecta cm o banco e recebe todas as colunas de um registro da tabela modos com base no id passado
+// dai chama row to mode para converter tudo oq recebeu em um modelo de objeto
 export async function getMode(id) {
   const db = getDatabase()
   const row = db.prepare('SELECT * FROM modes WHERE id = ?').get(id)
@@ -94,4 +106,13 @@ export async function setSetting(key, value) {
   db.prepare(
     'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
   ).run(key, value)
+}
+
+export async function updateApplicationPath(id, executablePath) {
+  const db = getDatabase()
+  const result = db
+    .prepare(`UPDATE applications SET executable_path = ? WHERE id = ?`)
+    .run(executablePath, id)
+
+  if (result.changes === 0) throw new Error('Aplicação desconhecida')
 }

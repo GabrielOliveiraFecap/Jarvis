@@ -102,17 +102,16 @@ Regras:
 
 ### Inteligência artificial
 
-A arquitetura deve suportar:
-
-- **IA local:** Ollama, seleção de modelos locais e funcionamento sem internet, respeitando as
-  capacidades do modelo.
-- **IA via API:** OpenAI API e Anthropic API.
-- **Gerenciamento híbrido**, com três modos: Local (só modelos locais), API (provedor remoto
-  configurado) e Automático (seleção conforme regras de disponibilidade e configuração).
+A IA do Jarvis é **somente local**: Ollama, com seleção de modelos locais, funcionamento sem
+internet e respeito às capacidades do modelo. O modelo local é o único que usa ferramentas
+(aplicações, modos e futuras integrações).
 
 A IA interpreta solicitações e propõe ações usando ferramentas autorizadas; o backend valida as
-ações antes da execução. Não pode haver troca silenciosa de provedor nem repetição automática de
-ferramentas já executadas.
+ações antes da execução. Não pode haver repetição automática de ferramentas já executadas.
+
+A IA via API (OpenAI e Anthropic) e os modos Local, API e Automático foram arquivados em
+2026-12-07, por causa do custo. Veja "Ideias arquivadas" na seção 10. Não implemente nada disso
+sem nova aprovação.
 
 ### Interface
 
@@ -121,12 +120,13 @@ ferramentas já executadas.
   `fail`); use-os em vez de cores soltas.
 - Fontes do sistema, sem carregar fontes externas, por causa da Content Security Policy e do uso
   sem internet.
-- Até a Fase 5, a tela de configurações só mostra os dados, sem edição.
+- Até a Fase 5, a tela de configurações só mostra os dados, sem edição. A edição começou na Fase 5:
+  nome do usuário, início com o Windows e caminho das aplicações.
 
 ### Banco de dados
 
 A persistência deve contemplar progressivamente: configurações, aplicações, modos, relacionamentos
-entre modos e aplicações, provedores de IA, conversas, mensagens e histórico de automações.
+entre modos e aplicações, modelos locais de IA, conversas, mensagens e histórico de automações.
 
 Planeje a estrutura definitiva conforme as necessidades reais de cada fase.
 
@@ -168,13 +168,14 @@ funcionalidades de outras fases.
    modos e histórico.
 6. **IA local:** Ollama, seleção de modelos, chat, contexto e histórico, interpretação de intenções,
    ferramentas autorizadas.
-7. **IA híbrida:** gerenciador de provedores, OpenAI e Anthropic, modos Local, API e Automático,
-   credenciais seguras, controle de custos e fallbacks.
+7. **IA híbrida (arquivada em 2026-12-07):** a fase foi retirada por causa do custo das APIs.
+   O número fica reservado para não mudar a numeração das outras fases. Veja "Ideias arquivadas"
+   na seção 10.
 8. **Sistema operacional e expansão:** System Tray, inicialização com o Windows, atalhos globais,
    reconhecimento e síntese de voz, memória contextual, instalador, suporte multiplataforma,
    atualizações futuras.
 
-**Próxima etapa planejada:** iniciar a Fase 5, com a persistência em SQLite.
+**Etapa atual:** Fase 5, com a persistência em SQLite, em andamento (veja a seção 9).
 
 ## 6. Regras gerais de desenvolvimento
 
@@ -311,32 +312,54 @@ forneça-a sem deixar de explicar brevemente algo importante.
 
 ## 9. Estado atual
 
-Conferido em 2026-10-30. Confira de novo antes de usar.
+Conferido em 2026-11-23. Confira de novo antes de usar.
 
 O projeto veio do template Electron Vite com React e JavaScript. Os elementos demonstrativos do
-template (botão de IPC e componente Versions) já não existem. As Fases 1 a 4 estão concluídas: a
-interface tem barra lateral com Início, Modos, Chat (ainda sem IA, só repete a mensagem) e
-Configurações (só leitura), com estados de carregamento e erro.
+template (botão de IPC e componente Versions) já não existem. As Fases 1 a 4 estão concluídas e a
+Fase 5 (persistência) está em andamento. A interface tem barra lateral com Início, Modos, Chat
+(ainda sem IA, só repete a mensagem) e Configurações, que edita o nome do usuário, o início com o
+Windows e o caminho das aplicações. O Jarvis roda em segundo plano, na bandeja do sistema.
 
 ```text
 src/
   main/index.js         ciclo de vida do app, com async function start()
-  main/window.js        criação da janela principal
+  main/window.js        criação da janela principal (esconde em vez de fechar)
+  main/tray.js          ícone e menu da bandeja do sistema
+  main/autoStart.js     liga e desliga o início com o Windows
   main/ipc.js           registro dos canais IPC
   main/externalUrl.js   validação de URLs externas, com testes em externalUrl.test.js
-  main/config/          aplicações em applications.js e acesso em configStore.js
+  main/database.js      abre o SQLite (node:sqlite) e entrega a conexão
+  main/migrations.js    migrações versionadas, controladas por PRAGMA user_version
+  main/seed.js          preenche um banco vazio com os dados iniciais
+  main/config/          dados iniciais (applications.js, modes.js) e acesso ao banco (configStore.js)
   main/launcher.js      abre aplicações com spawn
   main/riotClient.js    pede ao Riot Client para iniciar o jogo, usando riotLockfile.js
   main/processList.js   lista processos abertos e verifica aplicações
-  main/modeManager.js   ativa as aplicações de um modo
-  preload/index.js      expõe api com getVersion, aplicações, listModes e activateMode
+  main/modeManager.js   ativa as aplicações de um modo e grava o histórico
+  preload/index.js      expõe api: getVersion, launchApplication, listApplications, listModes,
+                        activateMode, lastModeActivation, getSettings, setSettings, chooseExecutable
   renderer/index.html   página base e Content Security Policy
   renderer/src/         main.jsx, App.jsx (troca de tela por estado) e assets/main.css
   renderer/src/screens/ Dashboard, Modes, Chat e Settings
-  renderer/src/components/ Sidebar, ModeCard, ResultItem e ApplicationItem
+  renderer/src/components/ Sidebar, TitleBar, ModeCard, ResultItem, ApplicationItem e Switch
 resources/              recursos usados em execução
 build/                  ícones e recursos de empacotamento
 ```
+
+### Fase 5
+
+| Item                           | Situação                                                             |
+| ------------------------------ | -------------------------------------------------------------------- |
+| SQLite com `node:sqlite`       | Concluído: só o Main acessa o banco                                  |
+| Migrações                      | Concluído: 3 migrações em `migrations.js`                            |
+| Seed                           | Concluído: copia `applications.js` e `modes.js` só em banco vazio    |
+| `configStore.js` lê do banco   | Concluído: aplicações, modos, histórico e configurações              |
+| Histórico de ativações         | Concluído: tabela `mode_activations`, mostrada no Início             |
+| Configurações persistidas      | Concluído: tabela `settings`, com `userName` e `startWithWindows`    |
+| Editar caminho das aplicações  | Concluído: diálogo no Main, que confere a extensão `.exe` no Windows |
+| Cadastrar e remover aplicações | Pendente                                                             |
+| Cadastrar e remover modos      | Pendente                                                             |
+| Testes do banco                | Pendente: `npm test` ainda cobre só URLs, `lockfile` e processos     |
 
 ### Fase 1
 
@@ -367,6 +390,27 @@ build/                  ícones e recursos de empacotamento
   `electron.vite.config.mjs`, e a ativação é o `@import 'tailwindcss'` em `assets/main.css`.
 - A formatação vem do Prettier: aspas simples, sem ponto e vírgula, 100 colunas, sem vírgula final e
   indentação de 2 espaços.
+- O banco é o arquivo `jarvis.db` em `%APPDATA%\jarvis` (`app.getPath('userData')`). O app
+  empacotado e o `npm run dev` usam o mesmo arquivo.
+- O seed só roda quando `applications` está vazia. Depois disso o banco é a fonte da verdade:
+  editar `applications.js` não muda um banco já semeado. Para refazer, apague o `jarvis.db`.
+- Uma migração já executada nunca se edita: acrescente um item novo na lista de `migrations.js`.
+- As configurações ficam em `settings`, no formato chave e valor, sempre como texto. O canal IPC só
+  aceita as chaves da lista `allowedSettings` em `ipc.js`. `startWithWindows` guarda `'true'` ou
+  `'false'`, e o padrão, sem nada gravado, é ligado.
+- O início com o Windows só vale no app empacotado (`app.isPackaged`). O nome da entrada no
+  registro vem do AppUserModelId (`jarvis.gabriel`), então `setAppUserModelId` precisa rodar antes
+  de `applyStartWithWindows`. O argumento `--hidden` abre o app sem mostrar a janela.
+- Fechar a janela só a esconde. Para sair de verdade, use "Fechar Jarvis" na bandeja
+  (`isQuitting`, ligado em `before-quit`).
+- O Renderer nunca manda nem recebe caminhos de executáveis. `chooseExecutable(id)` recebe só o id,
+  e o caminho vem do diálogo de arquivo aberto pelo Main.
+- O filtro de extensões do diálogo é contornável digitando o nome do arquivo. Por isso
+  `applications:chooseExecutable` confere no Main, só quando `process.platform === 'win32'`, se a
+  extensão é `.exe` e lança um erro antes de gravar. O Electron embrulha erros de `ipcMain.handle`
+  num texto próprio, então o Renderer mostra uma mensagem genérica.
+- O SKLauncher abre pelo `javaw.exe`, com o `.jar` nos `args`. O diálogo de caminho só troca o
+  `executable_path`, não os argumentos.
 
 Comandos:
 
@@ -398,12 +442,27 @@ Nada aqui é decisão. Pergunte antes de assumir qualquer resposta.
 
 1. **Abrangência dos testes:** a proposta é cobrir só lógica pura por enquanto, e reavaliar uma
    ferramenta para interface na Fase 4.
-2. **Fallback e modo Automático:** falta definir como a escolha de provedor fica visível, já que a
-   troca silenciosa é proibida.
-3. **Armazenamento de credenciais:** o mecanismo não foi escolhido.
+2. **Integração com Google (Agenda e Gmail)** (ideia, fora do roadmap): o modelo local pediria
+   ferramentas como `buscarEmails` e o Main chamaria as APIs do Google com OAuth. A proposta é
+   começar só com leitura (escopo `gmail.readonly`), tratar o conteúdo dos e-mails como dado, nunca
+   como ordem (prompt injection), e pedir confirmação para enviar, apagar ou abrir links. Depende
+   da Fase 6 e do item 3. Por voz, na Fase 8, o fluxo é o mesmo, só muda a entrada e a saída.
+3. **Armazenamento de credenciais:** o mecanismo não foi escolhido. Com as APIs de IA arquivadas,
+   o caso previsto é o token OAuth do Google (item 2).
 4. **Registro de decisões arquiteturais:** falta definir o formato e o local.
 5. **Commits:** falta confirmar se devem ser feitos só após aprovação em cada etapa, e definir uma
    convenção de mensagens.
+6. **Seed:** a proposta é mantê-lo como rede de segurança até existir cadastro de aplicações e
+   modos pela interface, e então decidir se o app começa vazio. Antes de permitir remover
+   aplicações, trocar a condição "tabela vazia" por um marcador de "já semeado"; do contrário,
+   apagar tudo faria os padrões voltarem.
+7. **Instância única:** adiada. A proposta é `app.requestSingleInstanceLock()` só quando
+   `app.isPackaged`, para impedir duas cópias do Jarvis no mesmo `jarvis.db`, e usar o evento
+   `second-instance` para mostrar a janela já aberta.
+8. **Busca de aplicações no computador e criação de modos por comando** (ideia, fora do roadmap):
+   a proposta é avançar em degraus: adicionar aplicação pelo diálogo, buscar no menu Iniciar,
+   criar modo e, na Fase 6, expor isso como ferramentas da IA. O Renderer e a IA mandam só ids, e o
+   Jarvis confirma antes de cadastrar ou abrir.
 
 ### Propostas ainda não aprovadas
 
@@ -413,3 +472,14 @@ Nada aqui é decisão. Pergunte antes de assumir qualquer resposta.
 4. Alinhar o fim de linha: `.editorconfig` e Prettier esperam LF, mas o Git usa
    `core.autocrlf=true`, o que gera avisos no lint.
 5. Definir uma URL real de atualização quando a Fase 8 chegar; hoje é `example.com`.
+
+### Ideias arquivadas
+
+Decisões já tomadas de não fazer. Retomar exige nova aprovação.
+
+1. **IA via API (OpenAI e Anthropic), arquivada em 2026-12-07.** Motivo: as APIs são pagas por
+   uso, cobradas à parte das assinaturas do ChatGPT e do Claude, sem plano gratuito contínuo.
+   Com isso saíram a Fase 7, os modos Local, API e Automático, o fallback entre provedores e o
+   controle de custos. Se for retomada, o formato combinado é um chat separado, sem ferramentas,
+   só para tarefas difíceis; as ferramentas continuam exclusivas do modelo local, para os dados
+   pessoais não saírem do PC.

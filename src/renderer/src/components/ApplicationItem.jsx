@@ -1,4 +1,4 @@
-export default function ApplicationItem({ name, running }) {
+export default function ApplicationItem({ name, running, onChoose }) {
   let text
   let className
 
@@ -11,9 +11,17 @@ export default function ApplicationItem({ name, running }) {
   }
 
   return (
-    <li className="flex justify-between px-5 py-4">
+    <li className="flex items-center justify-between gap-4 px-5 py-4">
       <span>{name}</span>
-      <span className={className}>{text}</span>
+      <div className="flex items-center gap-4">
+        <span className={className}>{text}</span>
+        <button
+          onClick={onChoose}
+          className="rounded-lg border border-line px-3 py-1 text-sm text-sand hover:text-cream"
+        >
+          Alterar caminho
+        </button>
+      </div>
     </li>
   )
 }
