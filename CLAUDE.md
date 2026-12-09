@@ -121,7 +121,7 @@ sem nova aprovação.
 - Fontes do sistema, sem carregar fontes externas, por causa da Content Security Policy e do uso
   sem internet.
 - Até a Fase 5, a tela de configurações só mostra os dados, sem edição. A edição começou na Fase 5:
-  nome do usuário, início com o Windows e caminho das aplicações.
+  nome do usuário, início com o Windows, caminho e cadastro de aplicações.
 
 ### Banco de dados
 
@@ -312,13 +312,14 @@ forneça-a sem deixar de explicar brevemente algo importante.
 
 ## 9. Estado atual
 
-Conferido em 2026-11-23. Confira de novo antes de usar.
+Conferido em 2026-12-09. Confira de novo antes de usar.
 
 O projeto veio do template Electron Vite com React e JavaScript. Os elementos demonstrativos do
 template (botão de IPC e componente Versions) já não existem. As Fases 1 a 4 estão concluídas e a
-Fase 5 (persistência) está em andamento. A interface tem barra lateral com Início, Modos, Chat
-(ainda sem IA, só repete a mensagem) e Configurações, que edita o nome do usuário, o início com o
-Windows e o caminho das aplicações. O Jarvis roda em segundo plano, na bandeja do sistema.
+Fase 5 (persistência) está em andamento. A interface tem barra lateral com Início, Modos, Aplicações,
+Chat (ainda sem IA, só repete a mensagem) e Configurações, que edita o nome do usuário, o início com
+o Windows e o caminho das aplicações, e cadastra aplicações novas. A tela Aplicações lista e inicia
+uma aplicação por vez. O Jarvis roda em segundo plano, na bandeja do sistema.
 
 ```text
 src/
@@ -337,10 +338,11 @@ src/
   main/processList.js   lista processos abertos e verifica aplicações
   main/modeManager.js   ativa as aplicações de um modo e grava o histórico
   preload/index.js      expõe api: getVersion, launchApplication, listApplications, listModes,
-                        activateMode, lastModeActivation, getSettings, setSettings, chooseExecutable
+                        activateMode, lastModeActivation, getSettings, setSettings, chooseExecutable,
+                        addApplication
   renderer/index.html   página base e Content Security Policy
   renderer/src/         main.jsx, App.jsx (troca de tela por estado) e assets/main.css
-  renderer/src/screens/ Dashboard, Modes, Chat e Settings
+  renderer/src/screens/ Dashboard, Modes, Applications, Chat e Settings
   renderer/src/components/ Sidebar, TitleBar, ModeCard, ResultItem, ApplicationItem e Switch
 resources/              recursos usados em execução
 build/                  ícones e recursos de empacotamento
@@ -348,18 +350,19 @@ build/                  ícones e recursos de empacotamento
 
 ### Fase 5
 
-| Item                           | Situação                                                             |
-| ------------------------------ | -------------------------------------------------------------------- |
-| SQLite com `node:sqlite`       | Concluído: só o Main acessa o banco                                  |
-| Migrações                      | Concluído: 3 migrações em `migrations.js`                            |
-| Seed                           | Concluído: copia `applications.js` e `modes.js` só em banco vazio    |
-| `configStore.js` lê do banco   | Concluído: aplicações, modos, histórico e configurações              |
-| Histórico de ativações         | Concluído: tabela `mode_activations`, mostrada no Início             |
-| Configurações persistidas      | Concluído: tabela `settings`, com `userName` e `startWithWindows`    |
-| Editar caminho das aplicações  | Concluído: diálogo no Main, que confere a extensão `.exe` no Windows |
-| Cadastrar e remover aplicações | Pendente                                                             |
-| Cadastrar e remover modos      | Pendente                                                             |
-| Testes do banco                | Pendente: `npm test` ainda cobre só URLs, `lockfile` e processos     |
+| Item                          | Situação                                                             |
+| ----------------------------- | -------------------------------------------------------------------- |
+| SQLite com `node:sqlite`      | Concluído: só o Main acessa o banco                                  |
+| Migrações                     | Concluído: 3 migrações em `migrations.js`                            |
+| Seed                          | Concluído: copia `applications.js` e `modes.js` só em banco vazio    |
+| `configStore.js` lê do banco  | Concluído: aplicações, modos, histórico e configurações              |
+| Histórico de ativações        | Concluído: tabela `mode_activations`, mostrada no Início             |
+| Configurações persistidas     | Concluído: tabela `settings`, com `userName` e `startWithWindows`    |
+| Editar caminho das aplicações | Concluído: diálogo no Main, que confere a extensão `.exe` no Windows |
+| Cadastrar aplicações          | Concluído: canal `applications:add`, formulário em Configurações     |
+| Remover aplicações            | Pendente: antes, resolver o marcador de seed (seção 10, item 6)      |
+| Cadastrar e remover modos     | Pendente                                                             |
+| Testes do banco               | Pendente: `npm test` ainda cobre só URLs, `lockfile` e processos     |
 
 ### Fase 1
 
@@ -411,6 +414,16 @@ build/                  ícones e recursos de empacotamento
   num texto próprio, então o Renderer mostra uma mensagem genérica.
 - O SKLauncher abre pelo `javaw.exe`, com o `.jar` nos `args`. O diálogo de caminho só troca o
   `executable_path`, não os argumentos.
+- Cadastro de aplicação: `applications:add` recebe só o nome (validado no Main). O caminho vem do
+  diálogo, por `askExecutablePath` em `ipc.js`, a mesma função da troca de caminho. O canal chama
+  `addApplication` (em `configStore.js`) só com nome e caminho, então a aplicação nasce sem `args`,
+  sem `alwaysLaunch` e sem `riotProduct` (a função aceita esses três como parâmetros opcionais).
+- O `id` de uma aplicação cadastrada é o nome do `.exe` em minúsculas, sem a extensão. Dois
+  programas com o mesmo nome de arquivo (ou o mesmo `id` de uma aplicação do seed) fazem o `INSERT`
+  falhar por chave primária repetida. Resolver isso, por exemplo com um sufixo, é pendência.
+- A regra de `alwaysLaunch` e de "já aberta" vive só no Main (`launcher.js`, que devolve `'launched'`
+  ou `'already-running'`). A tela Aplicações só chama `launchApplication(id)` e mostra o retorno;
+  `applications:list` não envia `alwaysLaunch` ao Renderer.
 
 Comandos:
 
