@@ -6,13 +6,31 @@ import {
   getLastModeActivation,
   getSetting,
   setSetting,
-  updateApplicationPath
+  updateApplicationPath,
+  addApplication
 } from './config/configStore'
 import { launchApplication } from './launcher'
 import { listRunningProcesses, isApplicationRunning } from './processList'
 import { activateMode } from './modeManager'
 import { applyStartWithWindows } from './autoStart'
 import { extname } from 'node:path'
+
+async function askExecutablePath(event) {
+  const window = BrowserWindow.fromWebContents(event.sender)
+  const result = await dialog.showOpenDialog(window, {
+    properties: ['openFile'],
+    filters: [{ name: 'Executáveis', extensions: ['exe'] }]
+  })
+  if (result.canceled) return false
+  const filePath = result.filePaths[0]
+  const extension = extname(filePath)
+
+  if (process.platform === 'win32' && extension.toLowerCase() !== '.exe') {
+    throw new Error('Aplicação não é um executável')
+  }
+
+  return filePath
+}
 
 //cadastro da "rota"
 //tipo app.get('/version', () => ...)
@@ -99,20 +117,31 @@ export function registerIpcHandlers() {
     const application = await getApplication(id)
     if (!application) throw new Error('Aplicação desconhecida')
 
-    const window = BrowserWindow.fromWebContents(event.sender)
-    const result = await dialog.showOpenDialog(window, {
-      properties: ['openFile'],
-      filters: [{ name: 'Executáveis', extensions: ['exe'] }]
-    })
-    if (result.canceled) return false
-    const filePath = result.filePaths[0]
-    const extension = extname(filePath)
+    const filePath = await askExecutablePath(event)
 
-    if (process.platform === 'win32' && extension.toLowerCase() !== '.exe') {
-      throw new Error('Aplicação não é um executável')
+    if (!filePath) {
+      return false
     }
 
     await updateApplicationPath(id, filePath)
+    return true
+  })
+
+  ipcMain.handle('applications:add', async (event, name) => {
+    //validando nome
+    if (typeof name !== 'string' || name.trim() === '') {
+      throw new Error('Nome vazio')
+    }
+    //abre a tela de escolher executavel e verifica se é um exe, retorna o caminho dele
+    const executablePath = await askExecutablePath(event)
+
+    //executablePath nao foi cancelado na tela de selecionar caminho
+    if (!executablePath) {
+      return false
+    }
+
+    //adiciono a aplicacao
+    await addApplication(name.trim(), executablePath)
     return true
   })
 }

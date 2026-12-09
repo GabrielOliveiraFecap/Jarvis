@@ -10,7 +10,8 @@ const api = {
   lastModeActivation: () => ipcRenderer.invoke('modes:lastActivation'),
   getSettings: (key) => ipcRenderer.invoke('settings:get', key),
   setSettings: (key, value) => ipcRenderer.invoke('settings:set', key, value),
-  chooseExecutable: (id) => ipcRenderer.invoke('applications:chooseExecutable', id)
+  chooseExecutable: (id) => ipcRenderer.invoke('applications:chooseExecutable', id),
+  addApplication: (name) => ipcRenderer.invoke('applications:add', name)
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

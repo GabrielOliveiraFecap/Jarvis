@@ -1,6 +1,7 @@
 const items = [
   { id: 'dashboard', label: 'Início' },
   { id: 'modes', label: 'Modos' },
+  { id: 'applications', label: 'Aplicações' },
   { id: 'chat', label: 'Chat' },
   { id: 'settings', label: 'Configurações' }
 ]

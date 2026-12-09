@@ -5,6 +5,7 @@ import TitleBar from './components/TitleBar'
 import Chat from './screens/Chat'
 import Settings from './screens/Settings'
 import Dashboard from './screens/Dashboard'
+import Applications from './screens/Applications'
 
 function App() {
   const [screen, setScreen] = useState('dashboard')
@@ -38,6 +39,7 @@ function App() {
             {screen === 'modes' && <Modes />}
             {screen === 'chat' && <Chat />}
             {screen === 'settings' && <Settings />}
+            {screen === 'applications' && <Applications />}
           </main>
         </div>
       </div>

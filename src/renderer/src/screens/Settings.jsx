@@ -13,6 +13,9 @@ export default function Settings() {
   const [toggleError, setToggleError] = useState('')
   const [chooseError, setChooseError] = useState('')
   const [chooseMessage, setChooseMessage] = useState('')
+  const [newApplication, setNewApplication] = useState('')
+  const [addError, setAddError] = useState('')
+  const [addMessage, setAddMessage] = useState('')
 
   useEffect(() => {
     async function loadModes() {
@@ -98,6 +101,23 @@ export default function Settings() {
     }
   }
 
+  async function handleAdd(event) {
+    event.preventDefault()
+    setAddError('')
+    setAddMessage('')
+
+    try {
+      const changed = await window.api.addApplication(newApplication)
+      if (changed) {
+        setAddMessage('Aplicação adicionada com sucesso')
+        setNewApplication('')
+      }
+    } catch (error) {
+      console.error(error)
+      setAddError('Aplicação não pôde ser adicionada')
+    }
+  }
+
   return (
     <>
       <section className="flex flex-col gap-4">
@@ -171,6 +191,32 @@ export default function Settings() {
         )}
         {chooseError && <p className="text-fail">{chooseError}</p>}
         {chooseMessage && <p className="text-ok">{chooseMessage}</p>}
+        {/*formulario para adicionar uma aplicação ao Jarvis, handleAdd tem mensagens de erro e sucesso, e zera o valor de newApplication quando a mensagem e de sucesso*/}
+        <form
+          onSubmit={handleAdd}
+          className="flex flex-col gap-3 rounded-xl border border-line bg-panel px-5 py-4"
+        >
+          <label htmlFor="applicationName" className="text-sand">
+            Nova aplicação
+          </label>
+
+          <div className="flex gap-2">
+            <input
+              id="applicationName"
+              type="text"
+              value={newApplication}
+              onChange={(event) => setNewApplication(event.target.value)}
+              placeholder="Nome da aplicação"
+              className="flex-1 rounded-xl border border-line bg-ink px-4 py-3 placeholder:text-sand focus:border-cream/40 focus:outline-none"
+            />
+            <button className="rounded-xl bg-cream px-5 font-medium text-ink hover:bg-cream/90">
+              Adicionar
+            </button>
+          </div>
+
+          {addError && <p className="text-fail">{addError}</p>}
+          {addMessage && <p className="text-ok">{addMessage}</p>}
+        </form>
       </section>
     </>
   )
