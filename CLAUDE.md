@@ -109,9 +109,8 @@ internet e respeito às capacidades do modelo. O modelo local é o único que us
 A IA interpreta solicitações e propõe ações usando ferramentas autorizadas; o backend valida as
 ações antes da execução. Não pode haver repetição automática de ferramentas já executadas.
 
-A IA via API (OpenAI e Anthropic) e os modos Local, API e Automático foram arquivados em
-2026-12-07, por causa do custo. Veja "Ideias arquivadas" na seção 10. Não implemente nada disso
-sem nova aprovação.
+Não haverá IA via API (OpenAI e Anthropic) nem os modos Local, API e Automático, por causa do
+custo. Veja "Ideias arquivadas" na seção 10.
 
 ### Interface
 
@@ -168,12 +167,10 @@ funcionalidades de outras fases.
    modos e histórico.
 6. **IA local:** Ollama, seleção de modelos, chat, contexto e histórico, interpretação de intenções,
    ferramentas autorizadas.
-7. **IA híbrida (arquivada em 2026-12-07):** a fase foi retirada por causa do custo das APIs.
-   O número fica reservado para não mudar a numeração das outras fases. Veja "Ideias arquivadas"
-   na seção 10.
-8. **Sistema operacional e expansão:** System Tray, inicialização com o Windows, atalhos globais,
+7. **Sistema operacional e expansão:** System Tray, inicialização com o Windows, atalhos globais,
    reconhecimento e síntese de voz, memória contextual, instalador, suporte multiplataforma,
-   atualizações futuras.
+   atualizações futuras, busca de programas instalados no computador e integração com Google
+   (Agenda e Gmail).
 
 **Etapa atual:** Fase 5, com a persistência em SQLite, em andamento (veja a seção 9).
 
@@ -458,11 +455,11 @@ Nada aqui é decisão. Pergunte antes de assumir qualquer resposta.
 
 1. **Abrangência dos testes:** a proposta é cobrir só lógica pura por enquanto, e reavaliar uma
    ferramenta para interface na Fase 4.
-2. **Integração com Google (Agenda e Gmail)** (ideia, fora do roadmap): o modelo local pediria
+2. **Integração com Google (Agenda e Gmail)** (no roadmap, Fase 7; o formato é proposta): o modelo local pediria
    ferramentas como `buscarEmails` e o Main chamaria as APIs do Google com OAuth. A proposta é
    começar só com leitura (escopo `gmail.readonly`), tratar o conteúdo dos e-mails como dado, nunca
    como ordem (prompt injection), e pedir confirmação para enviar, apagar ou abrir links. Depende
-   da Fase 6 e do item 3. Por voz, na Fase 8, o fluxo é o mesmo, só muda a entrada e a saída.
+   da Fase 6 e do item 3. Por voz, na Fase 7, o fluxo é o mesmo, só muda a entrada e a saída.
 3. **Armazenamento de credenciais:** o mecanismo não foi escolhido. Com as APIs de IA arquivadas,
    o caso previsto é o token OAuth do Google (item 2).
 4. **Registro de decisões arquiteturais:** falta definir o formato e o local.
@@ -476,10 +473,25 @@ Nada aqui é decisão. Pergunte antes de assumir qualquer resposta.
 7. **Instância única:** adiada. A proposta é `app.requestSingleInstanceLock()` só quando
    `app.isPackaged`, para impedir duas cópias do Jarvis no mesmo `jarvis.db`, e usar o evento
    `second-instance` para mostrar a janela já aberta.
-8. **Busca de aplicações no computador e criação de modos por comando** (ideia, fora do roadmap):
+8. **Busca de aplicações no computador e criação de modos por comando** (a busca está no
+   roadmap, Fase 7; o formato é proposta):
    a proposta é avançar em degraus: adicionar aplicação pelo diálogo, buscar no menu Iniciar,
    criar modo e, na Fase 6, expor isso como ferramentas da IA. O Renderer e a IA mandam só ids, e o
    Jarvis confirma antes de cadastrar ou abrir.
+
+   Desenho proposto da busca, em camadas, parando na primeira que encontrar:
+   - menu Iniciar (a pasta do usuário e a de todos os usuários) e área de trabalho: ler os `.lnk`
+     com `readdir` recursivo e obter o destino com `shell.readShortcutLink`;
+   - registro do Windows (chaves `Uninstall` e `App Paths`, em `HKLM`, `HKLM\...\WOW6432Node` e
+     `HKCU`) e bibliotecas como a da Steam. Muitas entradas de `Uninstall` não informam o `.exe`, só
+     a pasta ou o ícone. A consulta usa argumentos fixos, nunca texto do usuário no comando, e é
+     somente leitura;
+   - pastas escolhidas pelo usuário, inclusive um disco inteiro, para programas portáteis.
+
+   A busca é código comum no Main, testável sem IA. O Main guarda os caminhos; a tela e a IA recebem
+   só ids, nomes e o local para conferência, e o usuário confirma. Aplicativos da Microsoft Store
+   precisam de tratamento próprio, e cada sistema operacional terá a sua versão.
+
 9. **O Jarvis alterar o próprio código** (ideia, fora do roadmap, só anotada): não há decisão de
    fazer. A preferência é crescer por dados (a IA cria modos e cadastra aplicações com ferramentas
    autorizadas e confirmação). Se um dia for avaliado, a proposta é a IA só sugerir mudanças numa
@@ -494,7 +506,7 @@ Nada aqui é decisão. Pergunte antes de assumir qualquer resposta.
 3. Manter a Content Security Policy e exigir justificativa para relaxá-la.
 4. Alinhar o fim de linha: `.editorconfig` e Prettier esperam LF, mas o Git usa
    `core.autocrlf=true`, o que gera avisos no lint.
-5. Definir uma URL real de atualização quando a Fase 8 chegar; hoje é `example.com`.
+5. Definir uma URL real de atualização quando a Fase 7 chegar; hoje é `example.com`.
 
 ### Ideias arquivadas
 
@@ -502,7 +514,8 @@ Decisões já tomadas de não fazer. Retomar exige nova aprovação.
 
 1. **IA via API (OpenAI e Anthropic), arquivada em 2026-12-07.** Motivo: as APIs são pagas por
    uso, cobradas à parte das assinaturas do ChatGPT e do Claude, sem plano gratuito contínuo.
-   Com isso saíram a Fase 7, os modos Local, API e Automático, o fallback entre provedores e o
-   controle de custos. Se for retomada, o formato combinado é um chat separado, sem ferramentas,
+   Com isso saíram a antiga fase de IA híbrida do roadmap (a de sistema e expansão passou a ser a 7), os modos
+   Local, API e Automático, o fallback entre provedores e o controle
+   de custos. Se for retomada, o formato combinado é um chat separado, sem ferramentas,
    só para tarefas difíceis; as ferramentas continuam exclusivas do modelo local, para os dados
    pessoais não saírem do PC.
