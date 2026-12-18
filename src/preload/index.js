@@ -11,7 +11,8 @@ const api = {
   getSettings: (key) => ipcRenderer.invoke('settings:get', key),
   setSettings: (key, value) => ipcRenderer.invoke('settings:set', key, value),
   chooseExecutable: (id) => ipcRenderer.invoke('applications:chooseExecutable', id),
-  addApplication: (name) => ipcRenderer.invoke('applications:add', name)
+  addApplication: (name) => ipcRenderer.invoke('applications:add', name),
+  removeApplication: (id) => ipcRenderer.invoke('applications:remove', id)
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

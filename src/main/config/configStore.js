@@ -137,3 +137,19 @@ export async function addApplication(name, executablePath, args = [], alwaysLaun
 
   return id
 }
+
+export async function removeApplication(id) {
+  const db = getDatabase()
+
+  const consulta = db
+    .prepare(`SELECT application_id FROM mode_applications WHERE application_id=?`)
+    .get(id)
+
+  if (consulta !== undefined) throw new Error('Aplicação está num modo')
+
+  const result = db.prepare(`DELETE FROM applications WHERE id=?`).run(id)
+
+  if (result.changes === 0) throw new Error('Erro ao deletar')
+
+  return id
+}

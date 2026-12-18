@@ -312,13 +312,13 @@ forneça-a sem deixar de explicar brevemente algo importante.
 
 ## 9. Estado atual
 
-Conferido em 2026-12-09. Confira de novo antes de usar.
+Conferido em 2026-12-18. Confira de novo antes de usar.
 
 O projeto veio do template Electron Vite com React e JavaScript. Os elementos demonstrativos do
 template (botão de IPC e componente Versions) já não existem. As Fases 1 a 4 estão concluídas e a
 Fase 5 (persistência) está em andamento. A interface tem barra lateral com Início, Modos, Aplicações,
 Chat (ainda sem IA, só repete a mensagem) e Configurações, que edita o nome do usuário, o início com
-o Windows e o caminho das aplicações, e cadastra aplicações novas. A tela Aplicações lista e inicia
+o Windows e o caminho das aplicações, e cadastra aplicações novas. A tela Aplicações lista, inicia e remove
 uma aplicação por vez. O Jarvis roda em segundo plano, na bandeja do sistema.
 
 ```text
@@ -339,7 +339,7 @@ src/
   main/modeManager.js   ativa as aplicações de um modo e grava o histórico
   preload/index.js      expõe api: getVersion, launchApplication, listApplications, listModes,
                         activateMode, lastModeActivation, getSettings, setSettings, chooseExecutable,
-                        addApplication
+                        addApplication, removeApplication
   renderer/index.html   página base e Content Security Policy
   renderer/src/         main.jsx, App.jsx (troca de tela por estado) e assets/main.css
   renderer/src/screens/ Dashboard, Modes, Applications, Chat e Settings
@@ -360,8 +360,8 @@ build/                  ícones e recursos de empacotamento
 | Configurações persistidas     | Concluído: tabela `settings`, com `userName` e `startWithWindows`    |
 | Editar caminho das aplicações | Concluído: diálogo no Main, que confere a extensão `.exe` no Windows |
 | Cadastrar aplicações          | Concluído: canal `applications:add`, formulário em Configurações     |
-| Remover aplicações            | Pendente: antes, resolver o marcador de seed (seção 10, item 6)      |
-| Cadastrar e remover modos     | Pendente                                                             |
+| Remover aplicações            | Concluído: botão na tela Aplicações, bloqueado se estiver num modo   |
+| Cadastrar e remover modos     | Pendente: inclui alterar as aplicações de cada modo                  |
 | Testes do banco               | Pendente: `npm test` ainda cobre só URLs, `lockfile` e processos     |
 
 ### Fase 1
@@ -424,6 +424,9 @@ build/                  ícones e recursos de empacotamento
 - A regra de `alwaysLaunch` e de "já aberta" vive só no Main (`launcher.js`, que devolve `'launched'`
   ou `'already-running'`). A tela Aplicações só chama `launchApplication(id)` e mostra o retorno;
   `applications:list` não envia `alwaysLaunch` ao Renderer.
+- `applications:remove` recebe só o id. `removeApplication` recusa uma aplicação que esteja em
+  `mode_applications` (as chaves estrangeiras estão ligadas em `database.js`), e a tela pede
+  confirmação antes, com `window.confirm`.
 
 Comandos:
 
@@ -466,9 +469,10 @@ Nada aqui é decisão. Pergunte antes de assumir qualquer resposta.
 5. **Commits:** falta confirmar se devem ser feitos só após aprovação em cada etapa, e definir uma
    convenção de mensagens.
 6. **Seed:** a proposta é mantê-lo como rede de segurança até existir cadastro de aplicações e
-   modos pela interface, e então decidir se o app começa vazio. Antes de permitir remover
-   aplicações, trocar a condição "tabela vazia" por um marcador de "já semeado"; do contrário,
-   apagar tudo faria os padrões voltarem.
+   modos pela interface, e então decidir se o app começa vazio. Remover aplicações já é possível,
+   mas as iniciais estão em modos e não podem ser apagadas, então a tabela não esvazia. Antes de
+   permitir remover modos ou tirar aplicações deles, trocar a condição "tabela vazia" por um
+   marcador de "já semeado"; do contrário, o seed rodaria de novo e falharia ao recriar os modos.
 7. **Instância única:** adiada. A proposta é `app.requestSingleInstanceLock()` só quando
    `app.isPackaged`, para impedir duas cópias do Jarvis no mesmo `jarvis.db`, e usar o evento
    `second-instance` para mostrar a janela já aberta.
@@ -476,6 +480,12 @@ Nada aqui é decisão. Pergunte antes de assumir qualquer resposta.
    a proposta é avançar em degraus: adicionar aplicação pelo diálogo, buscar no menu Iniciar,
    criar modo e, na Fase 6, expor isso como ferramentas da IA. O Renderer e a IA mandam só ids, e o
    Jarvis confirma antes de cadastrar ou abrir.
+9. **O Jarvis alterar o próprio código** (ideia, fora do roadmap, só anotada): não há decisão de
+   fazer. A preferência é crescer por dados (a IA cria modos e cadastra aplicações com ferramentas
+   autorizadas e confirmação). Se um dia for avaliado, a proposta é a IA só sugerir mudanças numa
+   branch separada, para revisão e teste, sem aplicar sozinha: quem reescreve o backend pode
+   reescrever a própria validação. Há ainda duas limitações práticas: o app instalado roda o build,
+   não o código-fonte, e o modelo local é pequeno para mudanças em vários arquivos.
 
 ### Propostas ainda não aprovadas
 

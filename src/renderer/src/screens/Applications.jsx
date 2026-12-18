@@ -6,6 +6,8 @@ export default function Applications() {
   const [error, setError] = useState('')
   const [launchError, setLaunchError] = useState('')
   const [launchMessage, setLaunchMessage] = useState('')
+  const [removeMessage, setRemoveMessage] = useState('')
+  const [removeError, setRemoveError] = useState('')
 
   useEffect(() => {
     async function loadApplications() {
@@ -27,12 +29,17 @@ export default function Applications() {
 
   // Some com a mensagem 5 segundos depois que ela aparece
   useEffect(() => {
-    if (!launchMessage) return
+    if (!launchMessage && !removeMessage && !removeError && !launchError) return
 
-    const id = setTimeout(() => setLaunchMessage(''), 5000)
+    const id = setTimeout(() => {
+      setLaunchMessage('')
+      setRemoveMessage('')
+      setRemoveError('')
+      setLaunchError('')
+    }, 5000)
 
     return () => clearTimeout(id)
-  }, [launchMessage])
+  }, [launchMessage, removeMessage, removeError, launchError])
 
   async function handleActivate(id) {
     setLaunchError('')
@@ -48,6 +55,22 @@ export default function Applications() {
       }
     } catch (error) {
       setLaunchError('Não foi possível lançar a aplicação')
+      console.error(error)
+    }
+  }
+
+  async function handleRemove(id) {
+    setRemoveError('')
+    setRemoveMessage('')
+
+    try {
+      const confirmou = window.confirm('Deseja confirmar?')
+      if (confirmou) {
+        await window.api.removeApplication(id)
+        setRemoveMessage('Aplicação excluída com sucesso.')
+      }
+    } catch (error) {
+      setRemoveError('Aplicação não pôde ser excluída, verifique se está num modo.')
       console.error(error)
     }
   }
@@ -79,6 +102,12 @@ export default function Applications() {
                   >
                     Iniciar
                   </button>
+                  <button
+                    onClick={() => handleRemove(application.id)}
+                    className="rounded-lg border border-line px-4 py-1.5 text-base text-sand transition hover:border-cream hover:bg-cream hover:text-ink active:translate-y-px active:scale-95"
+                  >
+                    Excluir
+                  </button>
                 </div>
               </li>
             ))}
@@ -86,6 +115,8 @@ export default function Applications() {
         )}
         {launchError && <p className="text-fail">{launchError}</p>}
         {launchMessage && <p className="text-ok">{launchMessage}</p>}
+        {removeError && <p className="text-fail">{removeError}</p>}
+        {removeMessage && <p className="text-ok">{removeMessage}</p>}
       </section>
     </>
   )

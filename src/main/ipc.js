@@ -7,7 +7,8 @@ import {
   getSetting,
   setSetting,
   updateApplicationPath,
-  addApplication
+  addApplication,
+  removeApplication
 } from './config/configStore'
 import { launchApplication } from './launcher'
 import { listRunningProcesses, isApplicationRunning } from './processList'
@@ -142,6 +143,13 @@ export function registerIpcHandlers() {
 
     //adiciono a aplicacao
     await addApplication(name.trim(), executablePath)
+    return true
+  })
+  ipcMain.handle('applications:remove', async (event, id) => {
+    const application = await getApplication(id)
+    if (!application) throw new Error('Aplicação desconhecida')
+
+    await removeApplication(id)
     return true
   })
 }
